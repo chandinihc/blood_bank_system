@@ -1,5 +1,3 @@
-USE bloodlink;
-
 DELIMITER //
 DROP PROCEDURE IF EXISTS sp_register_donation //
 CREATE PROCEDURE sp_register_donation(

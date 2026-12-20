@@ -1,5 +1,3 @@
-USE bloodlink;
-
 CREATE OR REPLACE VIEW v_available_inventory AS
 SELECT blood_group, component, COUNT(*) AS available_units,
        MIN(expiry_date) AS earliest_expiry

@@ -11,7 +11,7 @@
     "start": "node server.js",
     "test": "jest --runInBand",
     "seed:demo": "node database/seed_demo.js",
-    "db:create": "mysql -u root -p < database/schema.sql && mysql -u root -p bloodlink < database/views.sql && mysql -u root -p bloodlink < database/triggers.sql && mysql -u root -p bloodlink < database/procedures.sql && mysql -u root -p bloodlink < database/seed.sql"
+    "db:create": "mysql -u root -p -e \"CREATE DATABASE IF NOT EXISTS bloodlink CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci\" && mysql -u root -p bloodlink < database/schema.sql && mysql -u root -p bloodlink < database/views.sql && mysql -u root -p bloodlink < database/triggers.sql && mysql -u root -p bloodlink < database/procedures.sql && mysql -u root -p bloodlink < database/seed.sql"
   },
   "keywords": [],
   "author": "",

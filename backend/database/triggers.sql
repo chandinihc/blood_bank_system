@@ -1,5 +1,3 @@
-USE bloodlink;
-
 DELIMITER //
 DROP TRIGGER IF EXISTS trg_issue_unit_before_insert //
 CREATE TRIGGER trg_issue_unit_before_insert
