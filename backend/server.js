@@ -18,7 +18,7 @@ const allowedOrigins = (process.env.FRONTEND_URL ||
 app.use(cors({
   origin(origin, callback) {
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-    callback(new Error('Origin is not allowed by CORS'));
+    callback(null, false);
   }
 }));
 app.use(express.json({ limit:'1mb' }));
