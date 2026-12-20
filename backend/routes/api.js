@@ -252,6 +252,10 @@ router.post('/donations', authorize('Admin','Staff'), asyncRoute(async(req,res)=
       'INSERT INTO donations(donor_id,staff_id,quantity_ml,donation_date,hemoglobin,screening_status) VALUES(?,?,?,?,?,?)',
       [donor_id,staff_id||req.user.id,quantity_ml,donation_date,hemoglobin,screening_status]
     );
+    await connection.query(
+      'UPDATE donors SET last_donation_date=? WHERE donor_id=? AND (last_donation_date IS NULL OR last_donation_date<?)',
+      [donation_date,donor_id,donation_date]
+    );
     if (screening_status==='Passed') {
       const [donor]=await connection.query('SELECT blood_group FROM donors WHERE donor_id=?',[donor_id]);
       if (!donor.length) throw Object.assign(new Error('Donor not found'),{status:404});
@@ -322,6 +326,7 @@ router.post('/blood-issues', authorize('Admin','Staff'), asyncRoute(async(req,re
     const [issue]=await connection.query('INSERT INTO blood_issues(request_id,approved_by,issue_date) VALUES(?,?,?)',[request_id,req.user.id,issue_date]);
     for(const unitId of unit_ids){
       await connection.query('INSERT INTO blood_issue_units(issue_id,unit_id) VALUES(?,?)',[issue.insertId,unitId]);
+      await connection.query("UPDATE blood_units SET status='Issued' WHERE unit_id=? AND status='Available'",[unitId]);
     }
     const totalIssued=alreadyIssued+unit_ids.length;
     await connection.query('UPDATE blood_requests SET status=?,approved_by=? WHERE request_id=?',[totalIssued>=request.units_required?'Fulfilled':'Partially Fulfilled',req.user.id,request_id]);

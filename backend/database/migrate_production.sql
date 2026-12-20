@@ -1,6 +1,5 @@
--- Safe production migration for an existing BloodLink database.
--- This file uses IF NOT EXISTS and INSERT IGNORE. It does not reset or delete data.
+-- Safe hosted database migration for MySQL-compatible core tables and views.
+-- Run triggers.sql and procedures.sql only on a MySQL server that supports them.
+-- This file does not reset or delete data.
 SOURCE schema.sql;
 SOURCE views.sql;
-SOURCE triggers.sql;
-SOURCE procedures.sql;

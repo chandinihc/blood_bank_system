@@ -12,31 +12,66 @@ Create free accounts at:
 
 This project supports hosted MySQL services that provide a host, port, database name, username, password, and optional SSL settings.
 
-## 2. Prepare a Hosted MySQL Database
+## 2. Prepare a Free TiDB Cloud Starter Database
 
-1. Open your hosted MySQL provider.
-2. Create a database named `bloodlink`.
-3. Create a database user with access to that database.
-4. Save these values:
+PlanetScale no longer provides the free route described in an earlier draft, so use TiDB Cloud Starter instead.
+
+1. Open https://tidbcloud.com/free-trial/ .
+2. Sign in or create a TiDB Cloud account.
+3. Click **Create Cluster** or **Create Instance**.
+4. Select **Starter** or **Serverless**.
+5. Choose a region close to Render.
+6. Name the database cluster `bloodlink`.
+7. Create the cluster.
+8. Open **Clusters**.
+9. Select `bloodlink`.
+10. Click **Connect**.
+11. Choose **Public Endpoint** and **MySQL** or **General**.
+12. Save:
    - Host
-   - Port, normally `3306`
-   - Database name, normally `bloodlink`
+   - Port, normally `4000`
+   - Database name
    - Username
    - Password
-   - SSL requirement
 
-Do not upload the password to GitHub.
+TiDB Cloud Starter requires TLS. Set `DB_SSL=true`. The public `root`/local MySQL account must not be used with the hosted database.
+
+Important compatibility note:
+
+- TiDB supports MySQL protocol and normal tables, views, foreign keys, transactions, and indexes.
+- TiDB does not support MySQL stored procedures or triggers.
+- This application now updates `last_donation_date` and issued unit status explicitly in backend transactions, so the core workflows do not depend on the unsupported triggers.
+- Import `schema.sql` and `views.sql`.
+- Do not import `triggers.sql` or `procedures.sql` into TiDB.
+- Local MySQL is still the full-featured demonstration option for views, triggers, stored procedures, and MySQL-specific testing.
+
+Do not upload credentials to GitHub.
 
 ## 3. Import the Database Safely
 
-Install a MySQL client locally, then import the files in this order:
+### Option A: TiDB Cloud Starter (free tier)
+
+Create the database in TiDB first. If the cluster connection page provides a database name, use it.
+Install a MySQL client locally, then import only the core schema and views:
 
 ```powershell
-mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p bloodlink < "backend/database/schema.sql"
-mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p bloodlink < "backend/database/views.sql"
-mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p bloodlink < "backend/database/triggers.sql"
-mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p bloodlink < "backend/database/procedures.sql"
-mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p bloodlink < "backend/database/seed.sql"
+mysql --ssl-mode=REQUIRED -h YOUR_TIDB_HOST -P 4000 -u YOUR_TIDB_USER -p YOUR_TIDB_DATABASE < "backend/database/schema.sql"
+mysql --ssl-mode=REQUIRED -h YOUR_TIDB_HOST -P 4000 -u YOUR_TIDB_USER -p YOUR_TIDB_DATABASE < "backend/database/views.sql"
+mysql --ssl-mode=REQUIRED -h YOUR_TIDB_HOST -P 4000 -u YOUR_TIDB_USER -p YOUR_TIDB_DATABASE < "backend/database/seed.sql"
+```
+
+Do not run `triggers.sql` or `procedures.sql` on TiDB.
+
+### Option B: Local MySQL 8.4 or hosted MySQL with triggers/procedures
+
+Import the complete MySQL implementation in this order:
+
+```powershell
+mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p YOUR_DB_DATABASE < "backend/database/schema.sql"
+mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p YOUR_DB_DATABASE < "backend/database/views.sql"
+mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p YOUR_DB_DATABASE < "backend/database/triggers.sql"
+mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p YOUR_DB_DATABASE < "backend/database/procedures.sql"
+mysql -h YOUR_DB_HOST -P 3306 -u YOUR_DB_USER -p YOUR_DB_DATABASE < "backend/database/seed.sql"
 ```
 
 To safely add the included fictional demonstration data:
