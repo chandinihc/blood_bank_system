@@ -43,10 +43,6 @@ if (require.main===module) {
       console.error('Missing required production environment variable: JWT_SECRET');
       process.exit(1);
     }
-    if (!process.env.FRONTEND_URL) {
-      console.error('Missing required production environment variable: FRONTEND_URL');
-      process.exit(1);
-    }
   }
   pool.query('SELECT 1')
     .then(()=>{
