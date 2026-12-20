@@ -34,6 +34,34 @@ router.use(authenticate);
 
 router.get('/auth/me', (req, res) => res.json(req.user));
 
+router.put('/auth/password', asyncRoute(async (req, res) => {
+  const currentPassword = String(req.body.currentPassword || '');
+  const newPassword = String(req.body.newPassword || '');
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ message: 'Current and new passwords are required' });
+  }
+  if (newPassword.length < 8) {
+    return res.status(400).json({ message: 'New password must be at least 8 characters' });
+  }
+  const [rows] = await pool.query(
+    'SELECT password_hash,active FROM staff WHERE staff_id=? LIMIT 1',
+    [req.user.id]
+  );
+  if (!rows.length || !rows[0].active) {
+    return res.status(404).json({ message: 'Staff account not found' });
+  }
+  if (!(await bcrypt.compare(currentPassword, rows[0].password_hash))) {
+    return res.status(401).json({ message: 'Current password is incorrect' });
+  }
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  await pool.query('UPDATE staff SET password_hash=? WHERE staff_id=?', [passwordHash, req.user.id]);
+  await pool.query(
+    'INSERT INTO audit_logs(staff_id,entity_type,entity_id,action,new_value) VALUES(?,?,?,?,?)',
+    [req.user.id,'staff',req.user.id,'UPDATE',JSON.stringify({ action:'password_changed' })]
+  );
+  res.json({ message: 'Password changed successfully' });
+}));
+
 router.get('/dashboard', asyncRoute(async (req, res) => {
   const [summary] = await pool.query(`
     SELECT

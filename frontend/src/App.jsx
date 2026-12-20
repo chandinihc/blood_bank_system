@@ -3,7 +3,7 @@ import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import {
   Activity, Bell, ChevronLeft, Droplets, HeartPulse, Hospital, LayoutDashboard,
   LogOut, Menu, PackageSearch, Search, Settings as SettingsIcon, UserRound, Users, FileText,
-  ClipboardList, Syringe, UserCog, X
+  ClipboardList, Syringe, UserCog, X, LockKeyhole
 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Pie, PieChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import api from './services/api';
@@ -252,7 +252,62 @@ function Reports(){
 
 function Settings(){
  const {user}=useAuth();
- return <><PageHeader title="Settings" subtitle="Account and application preferences"/><section className="panel settings-card"><h3>Current account</h3><div className="settings-grid"><div><span>Name</span><strong>{user?.name}</strong></div><div><span>Role</span><strong>{user?.role}</strong></div><div><span>Username</span><strong>{user?.username}</strong></div></div><hr/><h3>Security</h3><p>Authentication uses JWT sessions and bcrypt password hashing. Change passwords through Staff management.</p></section></>;
+ const [currentPassword,setCurrentPassword]=useState('');
+ const [newPassword,setNewPassword]=useState('');
+ const [confirmPassword,setConfirmPassword]=useState('');
+ const [message,setMessage]=useState('');
+ const [error,setError]=useState('');
+ const [notifications,setNotifications]=useState(()=>localStorage.getItem('bloodlink_notifications')!== 'off');
+
+ const toggleNotifications=()=>{
+  const next=!notifications;
+  setNotifications(next);
+  localStorage.setItem('bloodlink_notifications',next?'on':'off');
+ };
+ const changePassword=async e=>{
+  e.preventDefault();
+  setMessage('');setError('');
+  if(newPassword!==confirmPassword){
+   setError('New password and confirmation do not match');
+   return;
+  }
+  try{
+   const {data}=await api.put('/auth/password',{currentPassword,newPassword});
+   setMessage(data.message);
+   setCurrentPassword('');setNewPassword('');setConfirmPassword('');
+  }catch(e){
+   setError(e.response?.data?.message||'Unable to change password');
+  }
+ };
+ return <>
+  <PageHeader title="Settings" subtitle="Manage account security and application preferences"/>
+  {message&&<div className="alert alert-success py-2">{message}</div>}
+  {error&&<div className="alert alert-danger py-2">{error}</div>}
+  <div className="settings-layout">
+   <section className="panel settings-card">
+    <div className="settings-section-head"><div className="settings-avatar">{user?.name?.charAt(0)||'U'}</div><div><h3>Profile</h3><p>Your BloodLink account information</p></div></div>
+    <div className="settings-profile-grid">
+     <div><span>Full name</span><strong>{user?.name||'-'}</strong></div>
+     <div><span>Username</span><strong>{user?.username||'-'}</strong></div>
+     <div><span>Role</span><strong>{user?.role||'-'}</strong></div>
+     <div><span>Session</span><strong>Protected with JWT</strong></div>
+    </div>
+   </section>
+   <section className="panel settings-card">
+    <div className="settings-section-head"><div className="settings-icon"><LockKeyhole size={20}/></div><div><h3>Password & security</h3><p>Update your account password</p></div></div>
+    <form className="security-form" onSubmit={changePassword}>
+     <label>Current password<input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} required/></label>
+     <label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength="8" required/></label>
+     <label>Confirm new password<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength="8" required/></label>
+     <button className="btn-primary" type="submit">Change password</button>
+    </form>
+   </section>
+   <section className="panel settings-card">
+    <div className="settings-section-head"><div className="settings-icon"><Bell size={20}/></div><div><h3>Preferences</h3><p>Personal display preferences</p></div></div>
+    <div className="preference-row"><div><strong>Dashboard notifications</strong><span>Store notification preference on this device</span></div><button type="button" className={`toggle ${notifications?'on':''}`} onClick={toggleNotifications} aria-label="Toggle dashboard notifications"><span/></button></div>
+   </section>
+  </div>
+ </>;
 }
 
 function App(){
