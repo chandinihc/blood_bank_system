@@ -56,6 +56,17 @@ npm run dev
 
 Open `http://localhost:5173`.
 
+## Demo Data
+
+To populate the database with fictional realistic Indian sample records, run:
+
+```powershell
+cd backend
+npm run seed:demo
+```
+
+The seed script is rerunnable and only creates missing records. Staff records are created with bcrypt password hashes. A custom staff password can be supplied through the `SEED_STAFF_PASSWORD` environment variable.
+
 ## Database Improvements
 
 The original eight entities are preserved. Supporting improvements include:

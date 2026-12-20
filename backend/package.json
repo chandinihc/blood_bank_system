@@ -10,6 +10,7 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "test": "jest --runInBand",
+    "seed:demo": "node database/seed_demo.js",
     "db:create": "mysql -u root -p < database/schema.sql && mysql -u root -p bloodlink < database/views.sql && mysql -u root -p bloodlink < database/triggers.sql && mysql -u root -p bloodlink < database/procedures.sql && mysql -u root -p bloodlink < database/seed.sql"
   },
   "keywords": [],

@@ -158,7 +158,7 @@ function Table({columns,rows,onEdit,onDelete,editLabel='Edit',deleteLabel='Delet
 function CrudPage({title,subtitle,endpoint,columns,fields,searchPlaceholder='Search...'}) {
   const [rows,setRows]=useState([]); const [open,setOpen]=useState(false); const [edit,setEdit]=useState(null); const [search,setSearch]=useState('');
   const [error,setError]=useState('');
-  const load=async()=>{try{const {data}=await api.get(endpoint,{params:{search}});setRows(data.data||[]);}catch(e){setError(e.response?.data?.message||'Unable to load records');}};
+  const load=async()=>{try{const {data}=await api.get(endpoint,{params:{search,limit:100}});setRows(data.data||[]);}catch(e){setError(e.response?.data?.message||'Unable to load records');}};
   useEffect(()=>{load();},[]);
   const submit=async e=>{
     e.preventDefault();const form=Object.fromEntries(new FormData(e.target));setError('');
@@ -206,7 +206,7 @@ function Donations(){
 
 function Inventory(){
  const [rows,setRows]=useState([]);const [error,setError]=useState('');const [open,setOpen]=useState(false);const [edit,setEdit]=useState(null);const [bgFilter,setBgFilter]=useState('');const [statusFilter,setStatusFilter]=useState('');
- const load=async()=>{const r=await api.get('/blood_units');setRows(r.data.data||[]);}
+ const load=async()=>{const r=await api.get('/blood_units',{params:{limit:100}});setRows(r.data.data||[]);}
  useEffect(()=>{load().catch(e=>setError(e.response?.data?.message||'Unable to load inventory'));},[]);
  const submit=async e=>{e.preventDefault();try{const body=Object.fromEntries(new FormData(e.target));if(edit)await api.put(`/blood_units/${edit.unit_id}`,body);else await api.post('/blood_units',body);setOpen(false);setEdit(null);load();}catch(e){setError(e.response?.data?.message||'Unable to save unit');}};
  const remove=async r=>{if(!window.confirm('Delete this blood unit?'))return;try{await api.delete(`/blood_units/${r.unit_id}`);load();}catch(e){setError(e.response?.data?.message||'Unable to delete unit');}};
@@ -216,7 +216,7 @@ function Inventory(){
 
 function Requests(){
  const [rows,setRows]=useState([]);const [hospitals,setHospitals]=useState([]);const [patients,setPatients]=useState([]);const [open,setOpen]=useState(false);const [error,setError]=useState('');const [search,setSearch]=useState('');const [statusFilter,setStatusFilter]=useState('');
- const load=async()=>{const [r,h,p]=await Promise.all([api.get('/blood_requests'),api.get('/hospitals'),api.get('/patients')]);setRows(r.data.data||[]);setHospitals(h.data.data||[]);setPatients(p.data.data||[]);};
+ const load=async()=>{const [r,h,p]=await Promise.all([api.get('/blood_requests',{params:{limit:100}}),api.get('/hospitals',{params:{limit:100}}),api.get('/patients',{params:{limit:100}})]);setRows(r.data.data||[]);setHospitals(h.data.data||[]);setPatients(p.data.data||[]);};
  useEffect(()=>{load().catch(e=>setError(e.response?.data?.message||'Unable to load requests'));},[]);
  const create=async e=>{e.preventDefault();try{await api.post('/blood_requests',Object.fromEntries(new FormData(e.target)));setOpen(false);load();}catch(e){setError(e.response?.data?.message||'Unable to create request');}};
  const updateStatus=async(r,status)=>{try{await api.put(`/requests/${r.request_id}/status`,{status});load();}catch(e){setError(e.response?.data?.message||'Unable to update status');}};
@@ -226,7 +226,7 @@ function Requests(){
 
 function Issues(){
  const [rows,setRows]=useState([]);const [requests,setRequests]=useState([]);const [open,setOpen]=useState(false);const [error,setError]=useState('');
- const load=async()=>{const [i,r]=await Promise.all([api.get('/blood_issues'),api.get('/blood_requests')]);setRows(i.data.data||[]);setRequests(r.data.data||[]);};
+ const load=async()=>{const [i,r]=await Promise.all([api.get('/blood_issues',{params:{limit:100}}),api.get('/blood_requests',{params:{limit:100}})]);setRows(i.data.data||[]);setRequests(r.data.data||[]);};
  useEffect(()=>{load().catch(e=>setError(e.response?.data?.message||'Unable to load issues'));},[]);
  const submit=async e=>{e.preventDefault();const form=Object.fromEntries(new FormData(e.target));const unit_ids=form.unit_ids.split(',').map(x=>Number(x.trim())).filter(Boolean);try{await api.post('/blood-issues',{request_id:Number(form.request_id),issue_date:form.issue_date,unit_ids});setOpen(false);load();}catch(e){setError(e.response?.data?.message||'Unable to issue units');}};
  return <><PageHeader title="Blood Issues" subtitle="Issue eligible units against approved requests" action={<button className="btn-primary" onClick={()=>setOpen(true)}>+ Process issue</button>}/>{error&&<div className="alert alert-danger py-2">{error}</div>}<section className="panel"><Table columns={[['Issue','issue_id'],['Request','request_id'],['Issue date','issue_date']]} rows={rows}/></section>{open&&<div className="modal-backdrop"><form className="modal-card" onSubmit={submit}><div className="modal-head"><h3>Process blood issue</h3><button type="button" onClick={()=>setOpen(false)}><X/></button></div><div className="form-grid"><label>Request<select name="request_id" required><option value="">Select approved request</option>{requests.map(r=><option key={r.request_id} value={r.request_id}>{`#${r.request_id} - ${r.blood_group} - ${r.units_required} units`}</option>)}</select></label><label>Issue date<input name="issue_date" type="date" required/></label><label>Available unit IDs<input name="unit_ids" placeholder="101, 102" required/><small>Comma-separated IDs. Expiry, status and blood group are validated.</small></label></div><div className="modal-actions"><button type="button" className="btn-secondary" onClick={()=>setOpen(false)}>Cancel</button><button className="btn-primary">Process issue</button></div></form></div>}</>
